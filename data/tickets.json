@@ -1,0 +1,329 @@
+[
+  {
+    "ticket_id": "T-001",
+    "wave": "wave1",
+    "cluster_id": "C1_EU_3DS_TIMEOUT",
+    "customer_id": "cust_eu_01",
+    "language": "en",
+    "subject": "EU Visa 3DS2 timeouts immediately after upgrading to payments-sdk v2.14.0",
+    "body": "We upgraded payments-sdk from v2.13.4 to v2.14.0 this morning. Now almost all EEA Visa and Mastercard transactions fail with ERR_3DS_TIMEOUT about 5 seconds into the issuer 3DS challenge modal. Issuer status pages are green and v2.13.4 had zero timeouts. Is there a config flag or patch?"
+  },
+  {
+    "ticket_id": "T-002",
+    "wave": "wave1",
+    "cluster_id": "C2_WEBHOOK_SIG_401",
+    "customer_id": "cust_dev_02",
+    "language": "en",
+    "subject": "Webhook verification returning 401 ERR_SIG_MISMATCH after secret rotation",
+    "body": "After starting a webhook secret rotation in the dashboard, our FastAPI and Express listeners fail HMAC verification with HTTP 401 ERR_SIG_MISMATCH. We are checking X-PayFlow-Signature-V2 against json.dumps(req.body) using our new primary secret. Why is verification failing when both keys should be valid?"
+  },
+  {
+    "ticket_id": "T-003",
+    "wave": "wave1",
+    "cluster_id": "C3_APPLEPAY_SAFARI18",
+    "customer_id": "cust_mob_03",
+    "language": "en",
+    "subject": "Apple Pay button throws InvalidAccessError on iOS 18 / Safari 18",
+    "body": "Since users updated to iOS 18, clicking our Apple Pay button does nothing and Safari DevTools logs InvalidAccessError inside web-elements v3.7.2. Our click handler calls await fetch('/api/cart/total') and then calls payflow.initApplePay(total). Chrome and iOS 17 still work fine."
+  },
+  {
+    "ticket_id": "T-004",
+    "wave": "wave1",
+    "cluster_id": "C4_SEPA_PAYOUT_HOLD",
+    "customer_id": "cust_fin_04",
+    "language": "en",
+    "subject": "SEPA Instant payouts stuck in PENDING_REVIEW for over 36 hours",
+    "body": "We onboarded our German GmbH entity last month and route settlements to our Dutch IBAN (NL91...). Every SEPA Instant payout sits in PENDING_REVIEW indefinitely instead of settling in 30 seconds. Our KYC status is fully verified and no compliance emails arrived."
+  },
+  {
+    "ticket_id": "T-005",
+    "wave": "wave1",
+    "cluster_id": "C5_IDEMPOTENCY_409",
+    "customer_id": "cust_sub_05",
+    "language": "en",
+    "subject": "Recurring billing retries failing with HTTP 409 IDEMPOTENCY_PAYLOAD_MISMATCH",
+    "body": "Whenever our renewal worker retries a timed-out POST /v2/subscriptions/renew call using the same invoice Idempotency-Key, PayFlow returns 409 IDEMPOTENCY_PAYLOAD_MISMATCH even though amount, currency, and subscription_id are identical. The only field our HTTP middleware injects per attempt is client_timestamp."
+  },
+
+  {
+    "ticket_id": "T-006",
+    "wave": "wave2",
+    "cluster_id": "C1_EU_3DS_TIMEOUT",
+    "customer_id": "cust_eu_06",
+    "language": "en",
+    "subject": "European card checkouts dropping after yesterday's SDK bump",
+    "body": "Shoppers in France and Germany can no longer complete 3D Secure card verification since we deployed payments-sdk 2.14.0. The challenge popup aborts after roughly 5 seconds with a timeout error."
+  },
+  {
+    "ticket_id": "T-007",
+    "wave": "wave2",
+    "cluster_id": "C1_EU_3DS_TIMEOUT",
+    "customer_id": "cust_eu_07",
+    "language": "en",
+    "subject": "ERR_3DS_TIMEOUT spike on EEA Mastercard transactions",
+    "body": "Our conversion rate in Europe fell 40% right after updating to payments-sdk v2.14. Customers say the bank verification screen closes too fast before they can approve the SMS or app push notification."
+  },
+  {
+    "ticket_id": "T-008",
+    "wave": "wave2",
+    "cluster_id": "C1_EU_3DS_TIMEOUT",
+    "customer_id": "cust_eu_08",
+    "language": "en",
+    "subject": "3DS challenge window timing out way too quickly on v2.14",
+    "body": "Is there a known regression in payments-sdk v2.14.0? PSD2 SCA challenges are failing with ERR_3DS_TIMEOUT in around five seconds instead of giving users time to finish bank authentication."
+  },
+  {
+    "ticket_id": "T-009",
+    "wave": "wave2",
+    "cluster_id": "C2_WEBHOOK_SIG_401",
+    "customer_id": "cust_dev_09",
+    "language": "en",
+    "subject": "HMAC signature mismatch on webhook events after key rollover",
+    "body": "We rotated our webhook signing secret and now every event fails our Express signature check with 401 ERR_SIG_MISMATCH. We stringify req.body after express.json() and verify against X-PayFlow-Signature-V2."
+  },
+  {
+    "ticket_id": "T-010",
+    "wave": "wave2",
+    "cluster_id": "C2_WEBHOOK_SIG_401",
+    "customer_id": "cust_dev_10",
+    "language": "en",
+    "subject": "X-PayFlow-Signature-V2 validation broken during dual-key rotation",
+    "body": "Our Python webhook endpoint started rejecting PayFlow callbacks with 401 right after we generated a new signing key. We are passing the parsed JSON dict re-serialized to string into our HMAC function."
+  },
+  {
+    "ticket_id": "T-011",
+    "wave": "wave2",
+    "cluster_id": "C2_WEBHOOK_SIG_401",
+    "customer_id": "cust_dev_11",
+    "language": "en",
+    "subject": "Why do rotated webhook secrets trigger ERR_SIG_MISMATCH?",
+    "body": "Every webhook delivery returns 401 since rotating secrets today. Our backend parses the JSON payload first and checks only the newest secret against X-PayFlow-Signature-V2. What changed in the signature check?"
+  },
+  {
+    "ticket_id": "T-012",
+    "wave": "wave2",
+    "cluster_id": "C3_APPLEPAY_SAFARI18",
+    "customer_id": "cust_mob_12",
+    "language": "en",
+    "subject": "Apple Pay sheet won't open on iPhone running iOS 18",
+    "body": "Customers on iOS 18 tap our Apple Pay button and nothing happens. Console shows InvalidAccessError. Our frontend fetches updated shipping taxes asynchronously before calling payflow.initApplePay()."
+  },
+  {
+    "ticket_id": "T-013",
+    "wave": "wave2",
+    "cluster_id": "C3_APPLEPAY_SAFARI18",
+    "customer_id": "cust_mob_13",
+    "language": "en",
+    "subject": "Safari 18 checkout regression with web-elements Apple Pay",
+    "body": "Desktop Safari 18 and iOS 18 users get InvalidAccessError when triggering Apple Pay via web-elements 3.7. Older Safari versions work, and our flow awaits an async coupon check before opening the Apple Pay session."
+  },
+  {
+    "ticket_id": "T-014",
+    "wave": "wave2",
+    "cluster_id": "C3_APPLEPAY_SAFARI18",
+    "customer_id": "cust_mob_14",
+    "language": "en",
+    "subject": "InvalidAccessError when calling initApplePay after API call",
+    "body": "Apple Pay broke for our iOS 18 shoppers. In our button click handler we run a quick async request to lock inventory and then call payflow.initApplePay(). Safari rejects it immediately."
+  },
+  {
+    "ticket_id": "T-015",
+    "wave": "wave2",
+    "cluster_id": "C4_SEPA_PAYOUT_HOLD",
+    "customer_id": "cust_fin_15",
+    "language": "en",
+    "subject": "Cross-border EU SEPA payouts frozen in PENDING_REVIEW",
+    "body": "Our French SAS account settles into an Irish IBAN (IE29...). Every payout we trigger stays stuck in PENDING_REVIEW for days with no risk alert. KYB was approved weeks ago."
+  },
+  {
+    "ticket_id": "T-016",
+    "wave": "wave2",
+    "cluster_id": "C4_SEPA_PAYOUT_HOLD",
+    "customer_id": "cust_fin_16",
+    "language": "en",
+    "subject": "SEPA Instant settlement not releasing when IBAN country differs",
+    "body": "We registered our company in Spain but our treasury bank account is in Germany (DE89...). All SEPA Instant payouts stay in PENDING_REVIEW forever. Are we missing a flag in the payout request?"
+  },
+  {
+    "ticket_id": "T-017",
+    "wave": "wave2",
+    "cluster_id": "C4_SEPA_PAYOUT_HOLD",
+    "customer_id": "cust_fin_17",
+    "language": "en",
+    "subject": "Payouts stuck in compliance hold despite verified KYB",
+    "body": "Our newly onboarded Austrian entity is trying to withdraw via SEPA Instant to a Belgian IBAN. Every payout enters PENDING_REVIEW and never completes."
+  },
+  {
+    "ticket_id": "T-018",
+    "wave": "wave2",
+    "cluster_id": "C5_IDEMPOTENCY_409",
+    "customer_id": "cust_sub_18",
+    "language": "en",
+    "subject": "409 IDEMPOTENCY_PAYLOAD_MISMATCH on automatic charge retries",
+    "body": "When our job queue retries a failed POST /v2/charges call with the same Idempotency-Key, PayFlow rejects it with HTTP 409. Our SDK interceptor attaches a fresh request timestamp in the JSON body on each retry."
+  },
+  {
+    "ticket_id": "T-019",
+    "wave": "wave2",
+    "cluster_id": "C5_IDEMPOTENCY_409",
+    "customer_id": "cust_sub_19",
+    "language": "en",
+    "subject": "Subscription renewal retries rejected as mismatched payload",
+    "body": "We reuse the invoice UUID as our Idempotency-Key on /v2/subscriptions/renew retries, yet PayFlow throws 409 IDEMPOTENCY_PAYLOAD_MISMATCH. Could the dynamic client_timestamp field our client adds be causing this?"
+  },
+  {
+    "ticket_id": "T-020",
+    "wave": "wave2",
+    "cluster_id": "C5_IDEMPOTENCY_409",
+    "customer_id": "cust_sub_20",
+    "language": "en",
+    "subject": "Idempotent retry loop failing with HTTP 409 conflict",
+    "body": "Network timeouts trigger our retry middleware with the original Idempotency-Key, but every second attempt returns 409 IDEMPOTENCY_PAYLOAD_MISMATCH. The charge details never change—only a metadata timestamp updates."
+  },
+
+  {
+    "ticket_id": "T-021",
+    "wave": "wave3",
+    "cluster_id": "C1_EU_3DS_TIMEOUT",
+    "customer_id": "cust_tr_21",
+    "language": "tr",
+    "subject": "SDK 2.14 güncellemesi sonrası Avrupa kartlarında 3DS zaman aşımı",
+    "body": "payments-sdk v2.14.0 sürümüne geçtikten sonra Avrupa Visa ve Mastercard ödemelerinde 3DS doğrulama ekranı yaklaşık 5 saniye içinde ERR_3DS_TIMEOUT hatasıyla kapanıyor. Müşteriler banka onayını yetiştiremiyor."
+  },
+  {
+    "ticket_id": "T-022",
+    "wave": "wave3",
+    "cluster_id": "C1_EU_3DS_TIMEOUT",
+    "customer_id": "cust_de_22",
+    "language": "de",
+    "subject": "3DS2-Abbruch nach Update auf payments-sdk 2.14.0",
+    "body": "Seit dem Upgrade auf payments-sdk v2.14.0 brechen fast alle EU-Kartenzahlungen nach etwa 5 Sekunden mit ERR_3DS_TIMEOUT ab, bevor Kunden die Bank-App bestätigen können."
+  },
+  {
+    "ticket_id": "T-023",
+    "wave": "wave3",
+    "cluster_id": "C2_WEBHOOK_SIG_401",
+    "customer_id": "cust_es_23",
+    "language": "es",
+    "subject": "Error 401 ERR_SIG_MISMATCH en webhooks tras rotar la clave secreta",
+    "body": "Rotamos el secreto de webhooks en el panel y ahora nuestro servidor Node.js devuelve 401 ERR_SIG_MISMATCH al validar X-PayFlow-Signature-V2 usando JSON.stringify(req.body) con la nueva clave."
+  },
+  {
+    "ticket_id": "T-024",
+    "wave": "wave3",
+    "cluster_id": "C2_WEBHOOK_SIG_401",
+    "customer_id": "cust_tr_24",
+    "language": "tr",
+    "subject": "Webhook anahtar değişiminden sonra 401 imza hatası alıyoruz",
+    "body": "Panelden webhook gizli anahtarını yenilediğimizden beri FastAPI servisimiz X-PayFlow-Signature-V2 doğrulamasında ERR_SIG_MISMATCH hatası veriyor. Gövdeyi JSON olarak okuyup tekrar stringe çevirerek doğruluyoruz."
+  },
+  {
+    "ticket_id": "T-025",
+    "wave": "wave3",
+    "cluster_id": "C3_APPLEPAY_SAFARI18",
+    "customer_id": "cust_fr_25",
+    "language": "fr",
+    "subject": "Bouton Apple Pay bloqué sur iOS 18 avec InvalidAccessError",
+    "body": "Sur Safari 18 et iOS 18, le clic sur Apple Pay renvoie InvalidAccessError avec web-elements 3.7. Notre code attend un appel API asynchrone pour recalculer le panier avant d'appeler payflow.initApplePay()."
+  },
+  {
+    "ticket_id": "T-026",
+    "wave": "wave3",
+    "cluster_id": "C3_APPLEPAY_SAFARI18",
+    "customer_id": "cust_tr_26",
+    "language": "tr",
+    "subject": "iOS 18 Safari kullanıcılarında Apple Pay penceresi açılmıyor",
+    "body": "iOS 18 güncellemesi sonrası Apple Pay butonuna basıldığında InvalidAccessError alıyoruz. Buton tıklamasında önce sunucudan güncel tutarı çekip ardından payflow.initApplePay çağırıyoruz."
+  },
+  {
+    "ticket_id": "T-027",
+    "wave": "wave3",
+    "cluster_id": "C4_SEPA_PAYOUT_HOLD",
+    "customer_id": "cust_de_27",
+    "language": "de",
+    "subject": "SEPA-Instant-Auszahlungen bleiben in PENDING_REVIEW hängen",
+    "body": "Unsere Firma ist in Deutschland registriert, aber wir zahlen auf ein niederländisches IBAN-Konto aus. Jede SEPA-Auszahlung bleibt trotz abgeschlossenem KYB dauerhaft im Status PENDING_REVIEW."
+  },
+  {
+    "ticket_id": "T-028",
+    "wave": "wave3",
+    "cluster_id": "C4_SEPA_PAYOUT_HOLD",
+    "customer_id": "cust_es_28",
+    "language": "es",
+    "subject": "Transferencias SEPA retenidas en PENDING_REVIEW indefinidamente",
+    "body": "Nuestra empresa está dada de alta en España pero el IBAN de liquidación es de Irlanda. Todos los retiros SEPA Instant quedan bloqueados en PENDING_REVIEW sin ningún aviso de cumplimiento."
+  },
+  {
+    "ticket_id": "T-029",
+    "wave": "wave3",
+    "cluster_id": "C5_IDEMPOTENCY_409",
+    "customer_id": "cust_fr_29",
+    "language": "fr",
+    "subject": "Erreur 409 IDEMPOTENCY_PAYLOAD_MISMATCH lors des relances d'abonnement",
+    "body": "Lorsqu'une requête POST /v2/subscriptions/renew est relancée avec la même Idempotency-Key, nous recevons une erreur 409. Notre client ajoute automatiquement un champ client_timestamp mis à jour à chaque tentative."
+  },
+  {
+    "ticket_id": "T-030",
+    "wave": "wave3",
+    "cluster_id": "C5_IDEMPOTENCY_409",
+    "customer_id": "cust_tr_30",
+    "language": "tr",
+    "subject": "Tekrar denenen abonelik ödemelerinde 409 Idempotency hatası",
+    "body": "Zaman aşımına uğrayan /v2/subscriptions/renew isteklerini aynı Idempotency-Key ile tekrar gönderdiğimizde HTTP 409 IDEMPOTENCY_PAYLOAD_MISMATCH dönüyor. İstek gövdesinde her denemede değişen client_timestamp alanı var."
+  },
+
+  {
+    "ticket_id": "T-031",
+    "wave": "noise",
+    "cluster_id": null,
+    "customer_id": "cust_noise_31",
+    "language": "en",
+    "subject": "Need corrected VAT invoice PDF with updated EU tax ID",
+    "body": "Our accounting team updated our German VAT ID last week and needs a reissued PDF invoice for October Visa processing fees so we can file our quarterly tax return."
+  },
+  {
+    "ticket_id": "T-032",
+    "wave": "noise",
+    "cluster_id": null,
+    "customer_id": "cust_noise_32",
+    "language": "en",
+    "subject": "Requesting PCI-DSS Attestation of Compliance (AoC) for 2026 audit",
+    "body": "Our enterprise security team is running our annual vendor compliance audit and needs PayFlow's latest signed PCI-DSS Level 1 AoC and SOC 2 Type II bridge letter."
+  },
+  {
+    "ticket_id": "T-033",
+    "wave": "noise",
+    "cluster_id": null,
+    "customer_id": "cust_noise_33",
+    "language": "en",
+    "subject": "Increase live API rate limit for Black Friday flash sale",
+    "body": "We expect around 450 requests/second during our upcoming weekend flash sale and need a temporary burst limit increase above the default 100 req/s on our live account."
+  },
+  {
+    "ticket_id": "T-034",
+    "wave": "noise",
+    "cluster_id": null,
+    "customer_id": "cust_noise_34",
+    "language": "en",
+    "subject": "Webhook IP allowlist addresses for corporate firewall",
+    "body": "Our security operations team blocks outbound/inbound internet traffic unless explicitly allowlisted. Can you provide the static CIDR IP ranges PayFlow uses to send webhook traffic?"
+  },
+  {
+    "ticket_id": "T-035",
+    "wave": "noise",
+    "cluster_id": null,
+    "customer_id": "cust_noise_35",
+    "language": "en",
+    "subject": "Add multi-currency settlement account in GBP alongside EUR",
+    "body": "We are launching in the UK next month and want to settle British Pound card sales directly into a UK sort-code/account number without FX conversion to our existing SEPA EUR account."
+  },
+  {
+    "ticket_id": "T-036",
+    "wave": "noise",
+    "cluster_id": null,
+    "customer_id": "cust_noise_36",
+    "language": "en",
+    "subject": "Bulk dispute evidence export via API for chargeback reporting",
+    "body": "Does PayFlow offer an API endpoint or scheduled SFTP export to download all open Visa and Mastercard chargeback evidence bundles in CSV format for our BI warehouse?"
+  }
+]
