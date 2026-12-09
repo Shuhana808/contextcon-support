@@ -1,3 +1,5 @@
+"""Two-tier support ticket orchestration across Agent A (triage) and Agent B (specialist)."""
+
 import json
 import time
 from typing import Any
@@ -20,7 +22,7 @@ Return strict JSON:
 {
   "can_resolve": boolean,
   "confidence": float (0.0 to 1.0),
-  "reused_memory_ids": ["..."],
+  "reused_memory_ids": ["id or metadata_filters.memory_id of any matched memory/KB entry"],
   "reasoning": "brief explanation of why you resolved or escalated",
   "answer": "customer-facing reply if can_resolve is true, else empty string"
 }"""
@@ -49,6 +51,7 @@ Return strict JSON:
 
 
 def _extract_hits(search_resp: dict[str, Any]) -> tuple[list[dict], list[dict], str]:
+    """Normalize memory hits, knowledge base hits, and match quality from Meko search output."""
     memories = search_resp.get("memory", {}).get("results", []) if isinstance(search_resp.get("memory"), dict) else search_resp.get("memories", [])
     kb = search_resp.get("knowledge_base", {}).get("results", []) if isinstance(search_resp.get("knowledge_base"), dict) else search_resp.get("knowledge_base", [])
     match_quality = search_resp.get("match_quality", "unknown")
@@ -56,6 +59,7 @@ def _extract_hits(search_resp: dict[str, Any]) -> tuple[list[dict], list[dict], 
 
 
 async def solve_ticket(ticket: TicketRequest) -> TicketResolution:
+    """Resolve a support ticket via Tier-1 retrieval or escalate to Tier-2 and HITL."""
     started = time.perf_counter()
     metrics = UsageMetrics()
     plan: list[str] = []

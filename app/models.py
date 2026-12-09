@@ -1,3 +1,5 @@
+"""Pydantic request, response, trace, and HITL schemas for the support API."""
+
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
@@ -5,6 +7,8 @@ from pydantic import BaseModel, Field
 
 
 class TicketRequest(BaseModel):
+    """Incoming support ticket payload submitted to `/api/tickets/solve`."""
+
     ticket_id: str
     customer_id: str = "cust_demo"
     subject: str
@@ -15,6 +19,8 @@ class TicketRequest(BaseModel):
 
 
 class UsageMetrics(BaseModel):
+    """Aggregated token, call-count, and latency telemetry for solving one ticket."""
+
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
@@ -23,6 +29,8 @@ class UsageMetrics(BaseModel):
 
 
 class DecisionTrace(BaseModel):
+    """Explainability trace recording routing, retrieval quality, and agent plan."""
+
     conversation_id: str | None = None
     handled_by: str                      # "tier1_triage" | "tier2_specialist"
     match_quality: str | None = None     # Meko band: "high" | "mid" | "low"
@@ -33,6 +41,8 @@ class DecisionTrace(BaseModel):
 
 
 class TicketResolution(BaseModel):
+    """Final ticket response including customer reply, metrics, and decision trace."""
+
     ticket_id: str
     answer: str
     escalated: bool
@@ -42,12 +52,16 @@ class TicketResolution(BaseModel):
 
 
 class ApprovalStatus(str, Enum):
+    """Review lifecycle state for a Tier-2 Candidate Learning."""
+
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
 
 
 class CandidateLearning(BaseModel):
+    """Structured fix drafted by Tier-2 and queued for human review before promotion."""
+
     id: str
     source_ticket_id: str
     source_conversation_id: str | None
@@ -62,6 +76,8 @@ class CandidateLearning(BaseModel):
 
 
 class ApprovalRequest(BaseModel):
+    """Human reviewer decision payload for approving a Candidate Learning."""
+
     reviewer: str = "support_lead"
     edited_fix: str | None = None
     promote_to_shared: bool = True

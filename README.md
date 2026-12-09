@@ -96,7 +96,7 @@ contextcon-support/
 ### 1. Prerequisites
 - Python 3.11+
 - A **Meko** account with an API key (**Settings -> API Keys**) and a created **Datapack ID**
-- An OpenAI-compatible API key
+- A **Google Gemini** API key
 
 ### 2. Install Dependencies
 
@@ -119,8 +119,8 @@ MEKO_MCP_URL=[https://mcp.mekodata.ai/mcp](https://mcp.mekodata.ai/mcp)
 MEKO_API_KEY=your_meko_api_key
 MEKO_DATAPACK_ID=your_datapack_id
 
-OPENAI_API_KEY=your_openai_api_key
-LLM_MODEL=gpt-4o-mini
+GEMINI_API_KEY=your_gemini_api_key
+LLM_MODEL=gemini-3.5-flash-lite
 ```
 
 ### 4. Upload the Base Knowledge Base
