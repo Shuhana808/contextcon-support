@@ -2,12 +2,15 @@
 
 from contextlib import asynccontextmanager
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from app.api.routes import router
 from app.services.meko_client import meko_client
 
 logger = logging.getLogger(__name__)
+DASHBOARD_PATH = Path(__file__).resolve().parent / "static" / "index.html"
 
 
 @asynccontextmanager
@@ -30,6 +33,12 @@ app = FastAPI(
 )
 
 app.include_router(router, prefix="/api")
+
+
+@app.get("/", include_in_schema=False)
+async def dashboard():
+    """Serve the single-page support operations and benchmark dashboard."""
+    return FileResponse(DASHBOARD_PATH, media_type="text/html")
 
 
 @app.get("/health")

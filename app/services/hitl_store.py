@@ -43,5 +43,11 @@ class HITLStore:
         """Fetch a single Candidate Learning by its generated ID."""
         return self._items.get(item_id)
 
+    def clear(self) -> int:
+        """Remove all Candidate Learnings from the in-memory store and return count cleared."""
+        count = len(self._items)
+        self._items.clear()
+        return count
+
 
 hitl_store = HITLStore()

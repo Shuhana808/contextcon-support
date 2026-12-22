@@ -184,17 +184,52 @@ class MekoClient:
         return self._persistent_session
 
     async def connect(self) -> None:
-        """Open and initialize the shared persistent MCP session."""
+        """Open and initialize the shared persistent MCP session and resolve datapack ID."""
         async with self._conn_lock:
             await self._connect_locked()
+        await self._ensure_datapack_resolved()
 
     async def close(self) -> None:
         """Close the shared persistent MCP session if open."""
         async with self._conn_lock:
             await self._close_locked()
 
-    async def _resolve_datapack_id(self, conversation_id: str) -> None:
-        """Resolve a configured datapack name (e.g. meko_default_datapack) to its UUID."""
+    async def _resolve_datapack_id_locked(self, conversation_id: str) -> None:
+        """Resolve configured datapack name to its UUID (caller holds `_datapack_lock`)."""
+        if self._datapack_resolved:
+            return
+        if not self.datapack_id or self.datapack_id == "your_datapack_id":
+            self._datapack_resolved = True
+            return
+
+        try:
+            searched = await self.call_tool(
+                "datapack_search",
+                {"conversation_id": conversation_id, "name": self.datapack_id},
+            )
+            for dp in searched.get("results") or searched.get("datapacks") or []:
+                if isinstance(dp, dict) and dp.get("datapack_name") == self.datapack_id:
+                    self._resolved_datapack_id = dp.get("datapack_id")
+                    self._datapack_resolved = True
+                    return
+        except Exception:
+            pass
+
+        parsed = await self.call_tool("datapack_list", {"conversation_id": conversation_id})
+        for dp in parsed.get("results", []):
+            if isinstance(dp, dict) and dp.get("datapack_name") == self.datapack_id:
+                self._resolved_datapack_id = dp.get("datapack_id")
+                self._datapack_resolved = True
+                return
+
+        if self.datapack_id == "meko_default_datapack":
+            self._datapack_resolved = True
+            return
+
+        raise RuntimeError(f"Meko datapack '{self.datapack_id}' not found on account")
+
+    async def _ensure_datapack_resolved(self, conversation_id: str | None = None) -> None:
+        """Resolve datapack UUID via `conversation_id` or a temporary bootstrap conversation."""
         if self._datapack_resolved:
             return
         async with self._datapack_lock:
@@ -203,19 +238,43 @@ class MekoClient:
             if not self.datapack_id or self.datapack_id == "your_datapack_id":
                 self._datapack_resolved = True
                 return
-
-            parsed = await self.call_tool("datapack_list", {"conversation_id": conversation_id})
-            for dp in parsed.get("results", []):
-                if isinstance(dp, dict) and dp.get("datapack_name") == self.datapack_id:
-                    self._resolved_datapack_id = dp.get("datapack_id")
-                    self._datapack_resolved = True
-                    return
-
-            if self.datapack_id == "meko_default_datapack":
-                self._datapack_resolved = True
+            if conversation_id:
+                await self._resolve_datapack_id_locked(conversation_id)
                 return
 
-            raise RuntimeError(f"Meko datapack '{self.datapack_id}' not found on account")
+            bootstrap_agent = "admin_bootstrap"
+            try:
+                resp = await self.call_tool(
+                    "conversation_create",
+                    {
+                        "agent_id": bootstrap_agent,
+                        "session_id": f"bootstrap_{uuid.uuid4().hex[:8]}",
+                        "title": "Datapack ID resolution",
+                    },
+                )
+            except RuntimeError as exc:
+                if "datapack_id_required" in str(exc):
+                    raise RuntimeError(
+                        f"Cannot resolve datapack '{self.datapack_id}': account has no default datapack. "
+                        "Set MEKO_DATAPACK_ID to the datapack UUID."
+                    ) from exc
+                raise
+            bootstrap_cid = resp.get("conversation_id") or resp.get("id")
+            if not bootstrap_cid:
+                raise RuntimeError("Failed to create bootstrap conversation to resolve datapack ID")
+            try:
+                await self._resolve_datapack_id_locked(bootstrap_cid)
+            finally:
+                try:
+                    await self.call_tool(
+                        "conversation_delete",
+                        {
+                            "conversation_id": bootstrap_cid,
+                            "agent_id": bootstrap_agent,
+                        },
+                    )
+                except Exception:
+                    pass
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """Invoke a named Meko MCP tool via the persistent session (or ephemeral fallback)."""
@@ -249,8 +308,8 @@ class MekoClient:
         limit: int = 5,
     ) -> list[dict[str, Any]]:
         """Run hybrid search directly over the datapack's knowledge base."""
-        if not self._datapack_resolved and conversation_id:
-            await self._resolve_datapack_id(conversation_id)
+        if not self._datapack_resolved:
+            await self._ensure_datapack_resolved(conversation_id)
         resp = await self.call_tool(
             "knowledgebase_search",
             {
@@ -272,6 +331,8 @@ class MekoClient:
         force_source: str | None = None,  # "memory" | "knowledge_base" | "conversation" | None (auto)
     ) -> dict[str, Any]:
         """Search Meko across conversation, memory, and KB, backfilling KB hits when needed."""
+        if not self._datapack_resolved:
+            await self._ensure_datapack_resolved(conversation_id)
         resp = await self.call_tool(
             "context_search",
             {
@@ -342,6 +403,8 @@ class MekoClient:
         metadata: dict[str, Any] | None = None,
     ) -> str | None:
         """Create a Meko conversation container for ticket trace attribution."""
+        if not self._datapack_resolved:
+            await self._ensure_datapack_resolved()
         resp = await self.call_tool(
             "conversation_create",
             {
@@ -355,8 +418,6 @@ class MekoClient:
         conv_id = resp.get("conversation_id") or resp.get("id")
         if conv_id:
             self._conversation_agents[conv_id] = agent_id
-            if not self._datapack_resolved:
-                await self._resolve_datapack_id(conv_id)
         return conv_id
 
     async def conversation_add_message(
@@ -370,6 +431,8 @@ class MekoClient:
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Record a ticket turn with agent reasoning and plan in Meko."""
+        if not self._datapack_resolved:
+            await self._ensure_datapack_resolved()
         owner_agent_id = self._conversation_agents.get(conversation_id, agent_id)
         msg_metadata = dict(metadata or {})
         if owner_agent_id != agent_id:
@@ -397,6 +460,8 @@ class MekoClient:
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Persist an approved fix into Meko long-term memory."""
+        if not self._datapack_resolved:
+            await self._ensure_datapack_resolved()
         return await self.call_tool(
             "memory_add",
             {
@@ -415,6 +480,8 @@ class MekoClient:
         conversation_id: str | None = None,
     ) -> dict[str, Any]:
         """Promote approved memories into the datapack's shared knowledge base."""
+        if not self._datapack_resolved:
+            await self._ensure_datapack_resolved()
         return await self.call_tool(
             "memory_promote",
             {
@@ -434,6 +501,8 @@ class MekoClient:
         model: str,
     ) -> dict[str, Any]:
         """Log LLM token consumption for a turn under the Meko conversation trace."""
+        if not self._datapack_resolved:
+            await self._ensure_datapack_resolved()
         return await self.call_tool(
             "track_token_usage",
             {
@@ -446,6 +515,202 @@ class MekoClient:
                 "model": model,
             },
         )
+
+    async def selflearning_status(
+        self,
+        *,
+        last: int | None = None,
+        conversation_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Fetch search-match health and open self-learning gaps from Meko."""
+        if not self._datapack_resolved:
+            await self._ensure_datapack_resolved(conversation_id)
+
+        temp_conv_id: str | None = None
+        admin_agent = "admin_selflearning"
+        conv_id = conversation_id
+        if not conv_id:
+            temp_conv_id = await self.conversation_create(
+                agent_id=admin_agent,
+                session_id=f"sl_{uuid.uuid4().hex[:8]}",
+                title="Self-learning status check",
+            )
+            if not temp_conv_id:
+                raise RuntimeError("Failed to open temporary conversation for selflearning_status")
+            conv_id = temp_conv_id
+
+        try:
+            return await self.call_tool(
+                "selflearning_status",
+                {
+                    "datapack_id": self._resolved_datapack_id,
+                    "conversation_id": conv_id,
+                    "last": last,
+                },
+            )
+        finally:
+            if temp_conv_id:
+                try:
+                    await self.call_tool(
+                        "conversation_delete",
+                        {
+                            "conversation_id": temp_conv_id,
+                            "agent_id": admin_agent,
+                            "datapack_id": self._resolved_datapack_id,
+                        },
+                    )
+                except Exception:
+                    pass
+
+    async def _list_all_memories(
+        self,
+        conversation_id: str,
+        *,
+        promoted: bool,
+        max_pages: int = 50,
+    ) -> list[dict[str, Any]]:
+        """Collect all regular or promoted memories across pages in the datapack."""
+        items: list[dict[str, Any]] = []
+        list_key = "promoted_memories" if promoted else "memories"
+        page_size = 100
+        for page in range(1, max_pages + 1):
+            resp = await self.call_tool(
+                "memory_get_all",
+                {
+                    "conversation_id": conversation_id,
+                    "datapack_id": self._resolved_datapack_id,
+                    "promoted": promoted,
+                    "page": page,
+                    "page_size": page_size,
+                },
+            )
+            batch = resp.get(list_key) or resp.get("results") or []
+            if not isinstance(batch, list) or not batch:
+                break
+            items.extend(row for row in batch if isinstance(row, dict))
+            if len(batch) < page_size:
+                break
+        return items
+
+    async def _list_all_conversations(
+        self,
+        conversation_id: str,
+        *,
+        max_pages: int = 50,
+    ) -> list[dict[str, Any]]:
+        """Collect all stored conversations across pages in the datapack."""
+        items: list[dict[str, Any]] = []
+        limit = 100
+        for page in range(max_pages):
+            resp = await self.call_tool(
+                "conversation_list",
+                {
+                    "conversation_id": conversation_id,
+                    "datapack_id": self._resolved_datapack_id,
+                    "limit": limit,
+                    "offset": page * limit,
+                },
+            )
+            batch = resp.get("conversations") or resp.get("results") or []
+            if not isinstance(batch, list) or not batch:
+                break
+            items.extend(row for row in batch if isinstance(row, dict))
+            if len(batch) < limit:
+                break
+        return items
+
+    async def clean_datapack(
+        self,
+        *,
+        delete_memories: bool = True,
+        delete_promoted_memories: bool = True,
+        delete_conversations: bool = True,
+    ) -> dict[str, Any]:
+        """Remove memories and conversations from the datapack while keeping static KB docs."""
+        admin_agent = "admin_cleanup"
+        admin_conv_id = await self.conversation_create(
+            agent_id=admin_agent,
+            session_id=f"clean_{uuid.uuid4().hex[:8]}",
+            title="Datapack cleanup",
+        )
+        if not admin_conv_id:
+            raise RuntimeError("Failed to open cleanup conversation on Meko datapack")
+
+        memories_deleted = 0
+        promoted_deleted = 0
+        conversations_deleted = 0
+        errors: list[str] = []
+        deleted_memory_ids: set[str] = set()
+
+        try:
+            async def _delete_memory_group(rows: list[dict[str, Any]]) -> int:
+                count = 0
+                for row in rows:
+                    mem_id = row.get("id")
+                    if not mem_id or mem_id in deleted_memory_ids:
+                        continue
+                    try:
+                        await self.call_tool(
+                            "memory_delete_by_id",
+                            {
+                                "memory_id": mem_id,
+                                "conversation_id": admin_conv_id,
+                                "agent_id": row.get("agent_id"),
+                                "datapack_id": self._resolved_datapack_id,
+                            },
+                        )
+                        deleted_memory_ids.add(mem_id)
+                        count += 1
+                    except Exception as exc:
+                        errors.append(f"memory {mem_id}: {exc}")
+                return count
+
+            if delete_memories:
+                regular_rows = await self._list_all_memories(admin_conv_id, promoted=False)
+                memories_deleted = await _delete_memory_group(regular_rows)
+
+            if delete_promoted_memories:
+                promoted_rows = await self._list_all_memories(admin_conv_id, promoted=True)
+                promoted_deleted = await _delete_memory_group(promoted_rows)
+
+            if delete_conversations:
+                convs = await self._list_all_conversations(admin_conv_id)
+                for conv in convs:
+                    cid = conv.get("id")
+                    if not cid or cid == admin_conv_id:
+                        continue
+                    try:
+                        await self.call_tool(
+                            "conversation_delete",
+                            {
+                                "conversation_id": cid,
+                                "agent_id": conv.get("agent_id"),
+                                "datapack_id": self._resolved_datapack_id,
+                            },
+                        )
+                        conversations_deleted += 1
+                    except Exception as exc:
+                        errors.append(f"conversation {cid}: {exc}")
+        finally:
+            try:
+                await self.call_tool(
+                    "conversation_delete",
+                    {
+                        "conversation_id": admin_conv_id,
+                        "agent_id": admin_agent,
+                        "datapack_id": self._resolved_datapack_id,
+                    },
+                )
+            except Exception:
+                pass
+
+        return {
+            "datapack_id": self._resolved_datapack_id,
+            "memories_deleted": memories_deleted,
+            "promoted_memories_deleted": promoted_deleted,
+            "conversations_deleted": conversations_deleted,
+            "errors": errors,
+        }
 
 
 meko_client = MekoClient(

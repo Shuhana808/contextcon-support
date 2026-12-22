@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Never Solve It Twice — Meko Agentic Support</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #111827;
+      --surface-2: #161f32;
+      --surface-3: #1c273e;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --muted: #8b9bb4;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --meko: #10b981;
+      --meko-soft: rgba(16, 185, 129, 0.14);
+      --baseline: #f59e0b;
+      --baseline-soft: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.38); }
+
+    /* Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 9px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--meko));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      background: var(--surface-3);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 24px 32px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Grid Layouts */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .workspace-right {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+      position: sticky;
+      top: 1.5rem;
+      align-self: start;
+    }
+
+    .workspace-right .scroll-list {
+      max-height: 290px;
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.95fr) minmax(0, 1.25fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .workspace-grid,
+      .inspector-grid {
+        grid-template-columns: 1fr;
+      }
+      .workspace-right {
+        position: static;
+      }
+    }
+
+    /* Panels & Cards */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-desc {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .card-clickable { cursor: pointer; }
+    .card-clickable:hover { border-color: var(--border-strong); background: var(--surface-3); }
+    .card-selected {
+      border-color: var(--accent);
+      background: var(--surface-3);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.25);
+    }
+    .card-highlight {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25);
+    }
+
+    /* Badges & Status */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .badge-meko { border-color: rgba(16, 185, 129, 0.35); background: var(--meko-soft); color: #6ee7b7; }
+    .badge-baseline { border-color: rgba(245, 158, 11, 0.35); background: var(--baseline-soft); color: #fcd34d; }
+    .badge-accent { border-color: rgba(99, 102, 241, 0.38); background: var(--accent-soft); color: #c7d2fe; }
+    .badge-danger { border-color: rgba(239, 68, 68, 0.38); background: var(--danger-soft); color: #fca5a5; }
+    .badge-cyan { border-color: rgba(34, 211, 238, 0.38); background: var(--cyan-soft); color: #67e8f9; }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--meko); box-shadow: 0 0 8px var(--meko); }
+    .dot.err { background: var(--danger); }
+
+    /* Sub-tabs */
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .subtab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .subtab:hover { color: var(--text); background: var(--surface-2); }
+    .subtab.active {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .count-chip {
+      background: var(--accent-soft);
+      color: #c7d2fe;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .subpane { display: none; flex-direction: column; gap: 12px; }
+    .subpane.active { display: flex; }
+
+    /* Controls & Forms */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active-meko {
+      background: var(--meko-soft);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+    .seg-btn.active-baseline {
+      background: var(--baseline-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .chip:hover { color: var(--text); border-color: var(--border-strong); }
+    .chip.active {
+      background: var(--accent-soft);
+      color: #c7d2fe;
+      border-color: rgba(99, 102, 241, 0.5);
+      font-weight: 600;
+    }
+
+    label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+      line-height: 1.45;
+    }
+
+    #ticket-body {
+      min-height: 54px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1.1fr 1.1fr 0.7fr; gap: 10px; }
+
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    button { font-family: var(--sans); cursor: pointer; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-soft);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); color: var(--text); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 13.5px;
+    }
+    .btn-primary:hover:not(:disabled) { background: #5558e6; border-color: #5558e6; color: #fff; }
+
+    .btn-meko {
+      background: var(--meko-soft);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+    .btn-meko:hover:not(:disabled) { background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.6); }
+
+    .btn-danger {
+      background: transparent;
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.55); }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      padding: 5px 8px;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Utility & Content */
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .meta-line { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .answer-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-soft);
+      white-space: pre-wrap;
+    }
+
+    .answer-box code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #e2e8f0;
+    }
+
+    .mem-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #67e8f9;
+      cursor: pointer;
+    }
+    .mem-pill:hover { border-color: var(--cyan); }
+    .mem-pill.active { background: var(--cyan); color: #06212a; font-weight: 700; }
+
+    .plan-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .plan-step {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: var(--text-soft);
+    }
+
+    .scroll-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .empty-state {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Benchmark KPIs & Charts */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-values { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .kpi-main { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+
+    .chart-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .sticky-detail {
+      position: sticky;
+      top: 76px;
+    }
+
+    details.trace-inline {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--bg);
+    }
+
+    details.trace-inline summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+      user-select: none;
+    }
+
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-soft);
+      margin: 0;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: auto; accent-color: var(--accent); }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 13px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+      z-index: 60;
+      display: none;
+      max-width: 440px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 16, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 80;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">NS2</div>
+        <div>
+          <div class="brand-title">Never Solve It Twice</div>
+          <div class="brand-sub">Two-Tier Agentic Support · Meko Shared Memory</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Views">
+        <button type="button" class="nav-tab active" data-view="workspace">Support Workspace</button>
+        <button type="button" class="nav-tab" data-view="benchmark">
+          Benchmark &amp; Traces
+          <span class="count-chip" id="bench-count-badge">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="badge" id="health-pill"><span class="dot" id="health-dot"></span><span id="health-text">Connecting...</span></span>
+        <button type="button" class="btn btn-sm" id="refresh-all-btn">Refresh</button>
+        <button type="button" class="btn btn-danger btn-sm" id="clean-datapack-btn">Clean Datapack</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: WORKSPACE -->
+    <div id="view-workspace" class="view active">
+      <div class="workspace-grid">
+        <!-- LEFT: TICKET RUNNER -->
+        <section class="panel" aria-label="Ticket Runner">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Ticket Runner</h2>
+              <p class="panel-desc">Run preset or custom tickets through Tier-1 triage and Tier-2 escalation.</p>
+            </div>
+          </div>
+
+          <div>
+            <label>Execution Mode</label>
+            <div class="segmented">
+              <button type="button" class="seg-btn active-meko" id="mode-meko-btn">Meko Shared Memory</button>
+              <button type="button" class="seg-btn" id="mode-baseline-btn">Baseline (Static KB)</button>
+            </div>
+            <p class="muted" id="mode-hint" style="margin:4px 0 0; font-size:12px;"></p>
+          </div>
+
+          <div>
+            <div class="row-between" style="margin-bottom:4px;">
+              <label style="margin:0;">Ticket Preset</label>
+              <button type="button" class="btn btn-ghost btn-sm" id="custom-ticket-btn">+ Custom Ticket</button>
+            </div>
+            <div class="chip-row" id="wave-filter-chips" style="margin-bottom:6px;">
+              <button type="button" class="chip active" data-wave="all">All (36)</button>
+              <button type="button" class="chip" data-wave="wave1">Wave 1</button>
+              <button type="button" class="chip" data-wave="wave2">Wave 2</button>
+              <button type="button" class="chip" data-wave="wave3">Wave 3</button>
+              <button type="button" class="chip" data-wave="noise">Noise</button>
+            </div>
+            <select id="preset-select">
+              <option value="">Loading presets...</option>
+            </select>
+            <div class="meta-line" id="preset-meta" style="margin-top:4px;"></div>
+          </div>
+
+          <form id="ticket-form" style="display:flex; flex-direction:column; gap:9px;">
+            <div class="grid-3">
+              <div>
+                <label for="ticket-id">Ticket ID</label>
+                <input id="ticket-id" type="text" value="DEMO-001" required />
+              </div>
+              <div>
+                <label for="customer-id">Customer ID</label>
+                <input id="customer-id" type="text" value="cust_demo" required />
+              </div>
+              <div>
+                <label for="ticket-lang">Language</label>
+                <input id="ticket-lang" type="text" value="en" required />
+              </div>
+            </div>
+
+            <div>
+              <label for="ticket-subject">Subject</label>
+              <input id="ticket-subject" type="text" required placeholder="Short ticket summary..." />
+            </div>
+
+            <div>
+              <label for="ticket-body">Description</label>
+              <textarea id="ticket-body" rows="2" required placeholder="Detailed customer issue..."></textarea>
+            </div>
+
+            <button class="btn btn-primary" id="solve-btn" type="submit">Run Ticket</button>
+          </form>
+        </section>
+
+        <!-- RIGHT: HITL QUEUE + LIVE RESOLUTION -->
+        <div class="workspace-right">
+          <section class="panel" aria-label="HITL Gate">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Memory Gate (HITL)</h2>
+              <p class="panel-desc">Review Tier-2 candidate fixes before promoting them to shared memory.</p>
+            </div>
+            <button type="button" class="btn btn-sm" id="refresh-hitl-btn">Refresh</button>
+          </div>
+
+          <div class="subtabs" id="hitl-subtabs">
+            <button type="button" class="subtab active" data-subtab="pending">
+              Pending Review
+              <span class="count-chip" id="pending-badge">0</span>
+            </button>
+            <button type="button" class="subtab" data-subtab="history">
+              Decisions
+              <span class="count-chip" id="history-badge">0</span>
+            </button>
+            <button type="button" class="subtab" data-subtab="human-fix">+ Log Human Fix</button>
+            <button type="button" class="subtab" data-subtab="gaps">
+              Knowledge Gaps
+              <span class="count-chip" id="gaps-badge">0</span>
+            </button>
+          </div>
+
+          <div id="subpane-pending" class="subpane active">
+            <div class="scroll-list" id="hitl-pending-list"></div>
+          </div>
+
+          <div id="subpane-history" class="subpane">
+            <div class="scroll-list" id="hitl-history-list"></div>
+          </div>
+
+          <div id="subpane-gaps" class="subpane">
+            <div class="meta-line" id="meko-gaps-meta">Loading Meko self-learning status...</div>
+            <div class="scroll-list" id="meko-gaps-list"></div>
+          </div>
+
+          <div id="subpane-human-fix" class="subpane">
+            <form id="human-fix-form" style="display:flex; flex-direction:column; gap:12px;">
+              <div class="grid-2">
+                <div>
+                  <label for="hf-ticket">Source Ticket ID</label>
+                  <input id="hf-ticket" type="text" value="HUMAN-ESC-001" required />
+                </div>
+                <div>
+                  <label for="hf-reviewer">Reviewer</label>
+                  <input id="hf-reviewer" type="text" value="support_lead" required />
+                </div>
+              </div>
+              <div>
+                <label for="hf-symptom">Symptom Signature</label>
+                <input id="hf-symptom" type="text" placeholder="e.g. Webhook 401 ERR_SIG_MISMATCH during rotation" required />
+              </div>
+              <div>
+                <label for="hf-root-cause">Root Cause</label>
+                <input id="hf-root-cause" type="text" placeholder="e.g. Re-serializing parsed JSON alters whitespace" required />
+              </div>
+              <div>
+                <label for="hf-fix">Verified Fix / Runbook</label>
+                <textarea id="hf-fix" placeholder="Exact remediation steps for future Tier-1 reuse..." required></textarea>
+              </div>
+              <div class="row-between">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="hf-promote" checked />
+                  Promote to shared layer
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="hf-commit-now" checked />
+                  Commit immediately
+                </label>
+              </div>
+              <button type="submit" class="btn btn-meko" id="hf-submit-btn">Save Human Fix to Meko</button>
+            </form>
+          </div>
+          </section>
+
+          <section class="panel" id="runner-result" style="display:none;" aria-label="Live Ticket Resolution"></section>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: BENCHMARK & TRACES -->
+    <div id="view-benchmark" class="view">
+      <section class="panel" style="margin-bottom:20px;" aria-label="Benchmark Metrics">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Benchmark Comparison</h2>
+            <p class="panel-desc" id="bench-status-banner">Loading benchmark metrics...</p>
+          </div>
+          <div class="chip-row">
+            <div class="chip-row" id="chart-slice-chips">
+              <button type="button" class="chip active" data-slice="overall">Overall</button>
+              <button type="button" class="chip" data-slice="repeat">Repeat (W2+W3)</button>
+              <button type="button" class="chip" data-slice="first_time">First-Time (W1)</button>
+            </div>
+            <button type="button" class="btn btn-sm" id="refresh-bench-btn">Reload</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+        <div class="charts-grid" id="charts-grid"></div>
+      </section>
+
+      <section class="panel" id="bench-gaps-panel" style="margin-bottom:20px;" aria-label="Meko Self-Learning Gaps">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Open Knowledge Gaps (Meko Self-Learning)</h2>
+            <p class="panel-desc" id="bench-gaps-subtitle">Loading selflearning_status from Meko...</p>
+          </div>
+          <div class="chip-row">
+            <span class="badge badge-cyan" id="bench-gaps-count">0 open</span>
+            <button type="button" class="btn btn-sm" id="refresh-gaps-btn">Refresh Gaps</button>
+          </div>
+        </div>
+        <div id="bench-gaps-grid" class="chip-row" style="align-items:stretch;"></div>
+      </section>
+
+      <div class="inspector-grid">
+        <!-- TRACE LIST -->
+        <section class="panel" aria-label="Decision Traces">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Decision Traces</h2>
+              <p class="panel-desc">Select any live or benchmark run to inspect its trace.</p>
+            </div>
+          </div>
+
+          <div class="row-between">
+            <div class="chip-row" id="trace-filter-chips">
+              <button type="button" class="chip active" data-filter="all">All</button>
+              <button type="button" class="chip" data-filter="live">Live</button>
+              <button type="button" class="chip" data-filter="meko">Meko</button>
+              <button type="button" class="chip" data-filter="baseline">Baseline</button>
+              <button type="button" class="chip" data-filter="tier1">Tier-1 Hit</button>
+              <button type="button" class="chip" data-filter="with_mem">Reused Memory</button>
+            </div>
+            <div id="active-mem-filter"></div>
+          </div>
+
+          <div class="scroll-list" id="trace-cards-list"></div>
+        </section>
+
+        <!-- TRACE DETAIL -->
+        <section class="panel sticky-detail" aria-label="Trace Detail">
+          <div id="trace-detail-box">
+            <div class="empty-state">Select a trace card on the left to inspect its plan, reasoning, and memory IDs.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="clean-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clean-modal-title">
+    <div class="modal-card">
+      <div class="row-between">
+        <h3 id="clean-modal-title" style="margin:0; font-size:16px;">Confirm Clean Datapack</h3>
+        <span class="badge badge-danger">Destructive</span>
+      </div>
+      <p class="muted" style="margin:0; line-height:1.55;">
+        This will delete accumulated <strong>regular memories</strong>, <strong>promoted shared memories</strong>, <strong>conversations</strong>, and the local <strong>HITL queue</strong>.
+        Static KB docs (<span class="mono">payments_platform_kb.md</span>) will be preserved.
+      </p>
+      <div class="row-between" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-sm" id="clean-cancel-btn">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="clean-confirm-btn">Yes, Clean Datapack</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      activeView: "workspace",
+      activeHitlTab: "pending",
+      useSharedMemory: true,
+      presets: [],
+      waveFilter: "all",
+      hitlItems: [],
+      mekoGaps: { available: true, open_count: 0, gaps: [], summary: {}, error: null },
+      benchmark: { exists: false, summary: { modes: {} }, records: [] },
+      chartSlice: "overall",
+      traceFilter: "all",
+      memoryFilter: null,
+      liveRuns: [],
+      selectedTraceKey: null,
+      editingLearningId: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatInlineCode(value) {
+      return esc(value).replace(/`([^`]+)`/g, "<code>$1</code>");
+    }
+
+    function shortId(id) {
+      const str = String(id || "");
+      return str.length > 14 ? `${str.slice(0, 8)}…${str.slice(-4)}` : str;
+    }
+
+    function showToast(message, isError = false) {
+      const el = $("toast");
+      el.textContent = message;
+      el.style.borderColor = isError ? "rgba(239, 68, 68, 0.6)" : "rgba(16, 185, 129, 0.55)";
+      el.style.display = "block";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 4500);
+    }
+
+    async function apiJson(url, options = {}) {
+      const resp = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      const text = await resp.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { detail: text }; }
+      if (!resp.ok) {
+        throw new Error(data.detail || `HTTP ${resp.status}`);
+      }
+      return data;
+    }
+
+    function switchView(view) {
+      state.activeView = view;
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+      $("view-workspace").classList.toggle("active", view === "workspace");
+      $("view-benchmark").classList.toggle("active", view === "benchmark");
+    }
+
+    function switchHitlTab(tab) {
+      state.activeHitlTab = tab;
+      document.querySelectorAll("#hitl-subtabs .subtab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.subtab === tab);
+      });
+      $("subpane-pending").classList.toggle("active", tab === "pending");
+      $("subpane-history").classList.toggle("active", tab === "history");
+      $("subpane-human-fix").classList.toggle("active", tab === "human-fix");
+      $("subpane-gaps").classList.toggle("active", tab === "gaps");
+    }
+
+    async function checkHealth() {
+      try {
+        await apiJson("/health");
+        $("health-dot").className = "dot ok";
+        $("health-text").textContent = "API Online";
+      } catch {
+        $("health-dot").className = "dot err";
+        $("health-text").textContent = "API Offline";
+      }
+    }
+
+    function setMode(useShared) {
+      state.useSharedMemory = useShared;
+      $("mode-meko-btn").className = useShared ? "seg-btn active-meko" : "seg-btn";
+      $("mode-baseline-btn").className = !useShared ? "seg-btn active-baseline" : "seg-btn";
+      $("mode-hint").innerHTML = useShared
+        ? `Searches collective memories, past conversations, and static KB (<code class="mono">force_source=auto</code>).`
+        : `Searches static KB only (<code class="mono">force_source=knowledge_base</code>); skips HITL learning.`;
+    }
+
+    function renderPresetSelect() {
+      const filtered = state.waveFilter === "all"
+        ? state.presets
+        : state.presets.filter((t) => t.wave === state.waveFilter);
+
+      const sel = $("preset-select");
+      if (!filtered.length) {
+        sel.innerHTML = `<option value="">No presets available</option>`;
+        return;
+      }
+
+      sel.innerHTML = filtered
+        .map((t) => {
+          const lang = t.language || "en";
+          return `<option value="${esc(t.ticket_id)}">[${esc(t.ticket_id)}] (${esc(t.wave)} · ${esc(lang)}) ${esc(t.subject)}</option>`;
+        })
+        .join("");
+
+      applyPreset(filtered[0].ticket_id);
+    }
+
+    function applyPreset(ticketId) {
+      const t = state.presets.find((item) => item.ticket_id === ticketId);
+      if (!t) return;
+      $("ticket-id").value = t.ticket_id;
+      $("customer-id").value = t.customer_id || "cust_demo";
+      $("ticket-lang").value = t.language || "en";
+      $("ticket-subject").value = t.subject;
+      $("ticket-body").value = t.body;
+      $("preset-meta").innerHTML = `
+        <span>Wave: <strong>${esc(t.wave)}</strong></span>
+        <span>·</span>
+        <span>Cluster: <strong>${esc(t.cluster_id || "negative_control")}</strong></span>
+        <span>·</span>
+        <span>Lang: <strong>${esc(t.language || "en")}</strong></span>
+      `;
+    }
+
+    function renderMemoryPills(ids, { full = false } = {}) {
+      if (!ids || !ids.length) {
+        return `<span class="badge">reused_memory_ids: none</span>`;
+      }
+      return ids
+        .map((id) => {
+          const active = state.memoryFilter === id ? "active" : "";
+          const label = full ? id : shortId(id);
+          return `<button type="button" class="mem-pill ${active}" data-mem-id="${esc(id)}" title="${esc(id)} — click to highlight">${esc(label)}</button>`;
+        })
+        .join(" ");
+    }
+
+    function renderCompactRunCard(run, heading) {
+      const t = run.trace || {};
+      const m = run.metrics || {};
+      const calls = m.llm_calls ?? 0;
+      const callsLabel = `${calls} call${calls === 1 ? "" : "s"}`;
+      const tierBadge = run.escalated
+        ? `<span class="badge badge-baseline">Escalated to Tier-2</span>`
+        : `<span class="badge badge-meko">Resolved at Tier-1</span>`;
+      return `
+        <div class="card" style="padding:11px 12px; gap:7px;">
+          <div class="row-between">
+            <div class="chip-row">
+              <span class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.04em;">${esc(heading)}</span>
+              <strong>${esc(run.ticket_id)}</strong>
+              ${tierBadge}
+            </div>
+          </div>
+          <div class="meta-line">
+            <span><span class="mono">handled_by</span>: <strong>${esc(t.handled_by)}</strong></span>
+            <span>·</span>
+            <span><span class="mono">llm_calls</span>: <strong>${callsLabel}</strong></span>
+            <span>·</span>
+            <span><span class="mono">total_tokens</span>: <strong>${m.total_tokens ?? 0}</strong></span>
+            <span>·</span>
+            <span>${m.latency_ms ?? 0} ms</span>
+          </div>
+          <div class="chip-row">
+            <span class="muted">reused_memory_ids:</span>
+            ${renderMemoryPills(t.reused_memory_ids, { full: true })}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRunnerResult(res, traceKey = null, { scroll = false } = {}) {
+      const box = $("runner-result");
+      box.style.display = "flex";
+      const t = res.trace || {};
+      const m = res.metrics || {};
+      const calls = m.llm_calls ?? 0;
+      const callsLabel = `${calls} call${calls === 1 ? "" : "s"}`;
+      const tierBadge = res.escalated
+        ? `<span class="badge badge-baseline">Escalated to Tier-2</span>`
+        : `<span class="badge badge-meko">Resolved at Tier-1</span>`;
+      const planHtml = (t.plan || [])
+        .map((step, i) => `<span class="plan-step">${i + 1}. ${esc(step)}</span>`)
+        .join("");
+
+      const prevRun = state.liveRuns.length > 1 ? state.liveRuns[1] : null;
+      const compareHtml = prevRun
+        ? `
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="row-between">
+              <span class="muted" style="font-size:12px; font-weight:600;">Previous Run (Side-by-Side Comparison)</span>
+              ${prevRun.metrics && m.total_tokens != null && prevRun.metrics.total_tokens
+                ? `<span class="badge ${m.total_tokens <= prevRun.metrics.total_tokens ? "badge-meko" : "badge-baseline"}">${esc(pctDelta(prevRun.metrics.total_tokens, m.total_tokens))} tokens</span>`
+                : ""}
+            </div>
+            ${renderCompactRunCard(prevRun, "Previous")}
+          </div>
+        `
+        : "";
+
+      box.innerHTML = `
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Live Ticket Resolution</h2>
+            <p class="panel-desc">Real-time routing, token cost, and reused Meko memory attribution.</p>
+          </div>
+          ${traceKey ? `<button type="button" class="btn btn-ghost btn-sm" data-open-trace="${esc(traceKey)}">Open in Traces →</button>` : ""}
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <div class="chip-row">
+              <strong>${esc(res.ticket_id)}</strong>
+              ${tierBadge}
+              ${res.candidate_learning_id ? `<span class="badge badge-accent">HITL: ${esc(res.candidate_learning_id)}</span>` : ""}
+            </div>
+          </div>
+
+          <div class="meta-line">
+            <span><span class="mono">handled_by</span>: <strong>${esc(t.handled_by)}</strong></span>
+            <span>·</span>
+            <span><span class="mono">llm_calls</span>: <strong>${callsLabel}</strong></span>
+            <span>·</span>
+            <span><span class="mono">total_tokens</span>: <strong>${m.total_tokens ?? 0}</strong></span>
+            <span>·</span>
+            <span>Match: <strong>${esc(t.match_quality || "n/a")}</strong></span>
+            <span>·</span>
+            <span>${m.latency_ms ?? 0} ms</span>
+          </div>
+
+          <div class="chip-row">
+            <span class="muted">reused_memory_ids:</span>
+            ${renderMemoryPills(t.reused_memory_ids, { full: true })}
+          </div>
+
+          <div class="answer-box">${formatInlineCode(res.answer)}</div>
+
+          <details class="trace-inline">
+            <summary>Execution Plan &amp; Reasoning</summary>
+            <div style="margin-top:10px; display:flex; flex-direction:column; gap:10px;">
+              ${t.conversation_id ? `<div class="muted">Conversation ID: <span class="mono">${esc(t.conversation_id)}</span></div>` : ""}
+              <div class="plan-list">${planHtml || `<span class="muted">No plan steps recorded.</span>`}</div>
+              ${t.reasoning ? `<div class="answer-box">${formatInlineCode(t.reasoning)}</div>` : ""}
+            </div>
+          </details>
+        </div>
+
+        ${compareHtml}
+      `;
+
+      if (scroll) {
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    async function loadPresets() {
+      state.presets = await apiJson("/api/tickets/presets");
+      renderPresetSelect();
+    }
+
+    async function loadHitlItems() {
+      state.hitlItems = await apiJson("/api/hitl/items");
+      renderHitlLists();
+    }
+
+    function renderHitlLists() {
+      const pending = state.hitlItems.filter((i) => i.status === "pending");
+      const decided = state.hitlItems.filter((i) => i.status !== "pending");
+
+      $("pending-badge").textContent = String(pending.length);
+      $("history-badge").textContent = String(decided.length);
+
+      const pendingEl = $("hitl-pending-list");
+      if (!pending.length) {
+        pendingEl.innerHTML = `<div class="empty-state">No pending Tier-2 candidate fixes. Escalate a novel ticket in Meko mode to queue one for review.</div>`;
+      } else {
+        pendingEl.innerHTML = pending
+          .map((item) => {
+            const isEditing = state.editingLearningId === item.id;
+            return `
+              <div class="card">
+                <div class="row-between">
+                  <span class="mono" style="color:#c7d2fe;">${esc(item.id)}</span>
+                  <span class="badge badge-accent">${esc(item.source_ticket_id)}</span>
+                </div>
+                <div><strong>Symptom:</strong> ${esc(item.symptom)}</div>
+                <div class="muted"><strong>Root Cause:</strong> ${esc(item.root_cause)}</div>
+                ${isEditing ? `
+                  <div>
+                    <label>Edit Verified Fix</label>
+                    <textarea id="edit-fix-${esc(item.id)}">${esc(item.verified_fix)}</textarea>
+                  </div>
+                  <div class="chip-row">
+                    <button type="button" class="btn btn-meko btn-sm" data-hitl-action="save-approve" data-id="${esc(item.id)}">Save &amp; Promote</button>
+                    <button type="button" class="btn btn-sm" data-hitl-action="cancel-edit" data-id="${esc(item.id)}">Cancel</button>
+                  </div>
+                ` : `
+                  <div class="answer-box">${formatInlineCode(item.verified_fix)}</div>
+                  <div class="chip-row">
+                    <button type="button" class="btn btn-meko btn-sm" data-hitl-action="approve" data-id="${esc(item.id)}">Approve &amp; Promote</button>
+                    <button type="button" class="btn btn-sm" data-hitl-action="edit" data-id="${esc(item.id)}">Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-hitl-action="reject" data-id="${esc(item.id)}">Reject</button>
+                  </div>
+                `}
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      const histEl = $("hitl-history-list");
+      if (!decided.length) {
+        histEl.innerHTML = `<div class="empty-state">No approved or rejected items in this session yet.</div>`;
+      } else {
+        histEl.innerHTML = decided
+          .map((item) => {
+            const statusClass = item.status === "approved" ? "badge-meko" : "badge-danger";
+            const matchHighlight = state.memoryFilter && item.meko_memory_id === state.memoryFilter ? "card-highlight" : "";
+            return `
+              <div class="card ${matchHighlight}">
+                <div class="row-between">
+                  <strong>${esc(item.source_ticket_id)}</strong>
+                  <div class="chip-row">
+                    <span class="badge ${statusClass}">${esc(item.status)}</span>
+                    ${item.promoted ? `<span class="badge badge-accent">promoted</span>` : ""}
+                  </div>
+                </div>
+                <div class="muted">${esc(item.symptom)}</div>
+                ${item.meko_memory_id ? `<div>${renderMemoryPills([item.meko_memory_id])}</div>` : ""}
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    function pctDelta(baseline, meko) {
+      if (!baseline) return "0.0%";
+      const change = ((meko - baseline) / baseline) * 100.0;
+      const sign = change > 0 ? "+" : "";
+      return `${sign}${change.toFixed(1)}%`;
+    }
+
+    function renderBarSvg(title, unit, baselineVal, mekoVal, hasBaseline, hasMeko) {
+      const maxVal = Math.max(baselineVal || 0, mekoVal || 0, 1);
+      const bWidth = hasBaseline ? Math.max(3, Math.round((baselineVal / maxVal) * 100)) : 0;
+      const mWidth = hasMeko ? Math.max(3, Math.round((mekoVal / maxVal) * 100)) : 0;
+      const delta = hasBaseline && hasMeko ? pctDelta(baselineVal, mekoVal) : "n/a";
+      const deltaClass = hasBaseline && hasMeko && mekoVal <= baselineVal ? "badge-meko" : "badge";
+
+      return `
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">${esc(title)}</span>
+            <span class="badge ${deltaClass}">${esc(delta)}</span>
+          </div>
+          <svg viewBox="0 0 240 72" width="100%" height="72" role="img" aria-label="${esc(title)}">
+            <text x="0" y="13" fill="#fcd34d" font-size="11" font-weight="600">Baseline</text>
+            <text x="240" y="13" text-anchor="end" fill="#e2e8f0" font-size="11" font-family="monospace">${hasBaseline ? esc(baselineVal + unit) : "n/a"}</text>
+            <rect x="0" y="20" width="240" height="8" rx="4" fill="#0b0f19"></rect>
+            <rect x="0" y="20" width="${(bWidth / 100) * 240}" height="8" rx="4" fill="#f59e0b"></rect>
+
+            <text x="0" y="48" fill="#6ee7b7" font-size="11" font-weight="600">Meko</text>
+            <text x="240" y="48" text-anchor="end" fill="#e2e8f0" font-size="11" font-family="monospace">${hasMeko ? esc(mekoVal + unit) : "n/a"}</text>
+            <rect x="0" y="55" width="240" height="8" rx="4" fill="#0b0f19"></rect>
+            <rect x="0" y="55" width="${(mWidth / 100) * 240}" height="8" rx="4" fill="#10b981"></rect>
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderBenchmarkCharts() {
+      const modes = (state.benchmark.summary && state.benchmark.summary.modes) || {};
+      const hasBaseline = Boolean(modes.baseline && modes.baseline[state.chartSlice]);
+      const hasMeko = Boolean(modes.meko && modes.meko[state.chartSlice]);
+      const b = hasBaseline ? modes.baseline[state.chartSlice] : {};
+      const m = hasMeko ? modes.meko[state.chartSlice] : {};
+
+      const recordsCount = (state.benchmark.records || []).length;
+      const totalCount = recordsCount + state.liveRuns.length;
+      $("bench-count-badge").textContent = String(totalCount);
+
+      const banner = $("bench-status-banner");
+      if (!state.benchmark.exists || !recordsCount) {
+        banner.textContent = "No benchmark_out/results.json records found yet. Run scripts/run_benchmark.py to populate charts.";
+      } else if (hasBaseline && !hasMeko) {
+        banner.textContent = `Partial benchmark loaded (${recordsCount} Baseline records).`;
+      } else {
+        banner.textContent = `Showing ${recordsCount} benchmark records from benchmark_out/results.json.`;
+      }
+
+      $("kpi-grid").innerHTML = [
+        {
+          label: "Tier-1 Deflection",
+          meko: hasMeko ? `${m.tier1_deflection_pct}%` : "n/a",
+          base: hasBaseline ? `${b.tier1_deflection_pct}%` : "n/a",
+          accent: "badge-meko",
+        },
+        {
+          label: "Routing Accuracy",
+          meko: hasMeko ? `${m.routing_accuracy_pct}%` : "n/a",
+          base: hasBaseline ? `${b.routing_accuracy_pct}%` : "n/a",
+          accent: hasMeko && m.routing_accuracy_pct >= 80 ? "badge-meko" : "badge-baseline",
+        },
+        {
+          label: "Noise False-Positive",
+          meko: hasMeko ? `${modes.meko.noise_false_positive_rate_pct ?? 0}%` : "n/a",
+          base: hasBaseline ? `${modes.baseline.noise_false_positive_rate_pct ?? 0}%` : "n/a",
+          accent: "badge-meko",
+        },
+        {
+          label: "Avg Agent Steps",
+          meko: hasMeko ? `${m.avg_steps}` : "n/a",
+          base: hasBaseline ? `${b.avg_steps}` : "n/a",
+          accent: "badge-accent",
+        },
+      ].map((kpi) => `
+        <div class="kpi-card">
+          <div class="kpi-label">${esc(kpi.label)}</div>
+          <div class="kpi-values">
+            <span class="kpi-main">${esc(kpi.meko)}</span>
+            <span class="badge ${kpi.accent}">Meko</span>
+          </div>
+          <div class="muted">Baseline: ${esc(kpi.base)}</div>
+        </div>
+      `).join("");
+
+      $("charts-grid").innerHTML = [
+        renderBarSvg("Avg Tokens / Ticket", "", b.avg_tokens ?? 0, m.avg_tokens ?? 0, hasBaseline, hasMeko),
+        renderBarSvg("Avg Latency", " ms", b.avg_latency_ms ?? 0, m.avg_latency_ms ?? 0, hasBaseline, hasMeko),
+        renderBarSvg("Avg LLM Calls", "", b.avg_llm_calls ?? 0, m.avg_llm_calls ?? 0, hasBaseline, hasMeko),
+      ].join("");
+    }
+
+    function allTraceItems() {
+      const liveCards = state.liveRuns.map((run) => ({
+        key: run.key,
+        source: "live",
+        mode: run.mode,
+        ticket_id: run.ticket_id,
+        wave: "live",
+        cluster_id: run.subject,
+        language: run.language,
+        actual_escalate: run.escalated,
+        handled_by: run.trace.handled_by,
+        match_quality: run.trace.match_quality,
+        reused_memory_ids: run.trace.reused_memory_ids || [],
+        input_tokens: run.metrics.input_tokens,
+        output_tokens: run.metrics.output_tokens,
+        total_tokens: run.metrics.total_tokens,
+        llm_calls: run.metrics.llm_calls,
+        steps_count: (run.trace.plan || []).length,
+        latency_ms: run.metrics.latency_ms,
+        conversation_id: run.trace.conversation_id,
+        kb_hits: run.trace.kb_hits,
+        plan: run.trace.plan || [],
+        reasoning: run.trace.reasoning || "",
+        answer: run.answer || "",
+        candidate_learning_id: run.candidate_learning_id || null,
+        hitl_action: run.candidate_learning_id ? "queued" : "none",
+      }));
+
+      const benchCards = (state.benchmark.records || []).map((rec, idx) => ({
+        key: `bench:${rec.mode}:${rec.ticket_id}:${idx}`,
+        source: "benchmark",
+        ...rec,
+        plan: rec.plan || [],
+        reasoning: rec.reasoning || "",
+      }));
+
+      return [...liveCards, ...benchCards];
+    }
+
+    function renderTraceInspector() {
+      const memFilterBox = $("active-mem-filter");
+      if (state.memoryFilter) {
+        memFilterBox.innerHTML = `
+          <span class="badge badge-cyan">
+            Memory: <span class="mono">${esc(shortId(state.memoryFilter))}</span>
+            <button type="button" id="clear-mem-filter" style="background:none;border:0;color:inherit;font-weight:700;padding:0 2px;">×</button>
+          </span>
+        `;
+      } else {
+        memFilterBox.innerHTML = "";
+      }
+
+      const items = allTraceItems().filter((item) => {
+        if (state.memoryFilter && !(item.reused_memory_ids || []).includes(state.memoryFilter)) {
+          return false;
+        }
+        if (state.traceFilter === "live") return item.source === "live";
+        if (state.traceFilter === "meko") return item.mode === "meko";
+        if (state.traceFilter === "baseline") return item.mode === "baseline";
+        if (state.traceFilter === "tier1") return !item.actual_escalate;
+        if (state.traceFilter === "with_mem") return (item.reused_memory_ids || []).length > 0;
+        return true;
+      });
+
+      const listEl = $("trace-cards-list");
+      if (!items.length) {
+        listEl.innerHTML = `<div class="empty-state">No decision traces match this filter.</div>`;
+        $("trace-detail-box").innerHTML = `<div class="empty-state">No trace selected.</div>`;
+        return;
+      }
+
+      if (!state.selectedTraceKey || !items.some((i) => i.key === state.selectedTraceKey)) {
+        state.selectedTraceKey = items[0].key;
+      }
+
+      listEl.innerHTML = items
+        .map((item) => {
+          const isSelected = item.key === state.selectedTraceKey;
+          const memMatch = state.memoryFilter && (item.reused_memory_ids || []).includes(state.memoryFilter);
+          const modeClass = item.mode === "meko" ? "badge-meko" : "badge-baseline";
+          const routeLabel = item.actual_escalate ? "Tier-2" : "Tier-1 Hit";
+          const routeClass = item.actual_escalate ? "" : "badge-meko";
+
+          return `
+            <div class="card card-clickable ${isSelected ? "card-selected" : ""} ${memMatch ? "card-highlight" : ""}" data-trace-key="${esc(item.key)}">
+              <div class="row-between">
+                <div class="chip-row">
+                  <strong>${esc(item.ticket_id)}</strong>
+                  <span class="badge ${modeClass}">${esc(item.mode)}</span>
+                  <span class="badge ${routeClass}">${routeLabel}</span>
+                </div>
+                <span class="mono muted">${item.total_tokens ?? 0} tok · ${item.latency_ms ?? 0} ms</span>
+              </div>
+              <div class="meta-line">
+                <span>${esc(item.source === "live" ? "live" : item.wave)}</span>
+                <span>·</span>
+                <span>${esc(item.cluster_id || "negative_control")} (${esc(item.language || "en")})</span>
+                <span>·</span>
+                <span>match=${esc(item.match_quality || "n/a")}</span>
+              </div>
+              ${(item.reused_memory_ids && item.reused_memory_ids.length) ? `<div>${renderMemoryPills(item.reused_memory_ids)}</div>` : ""}
+            </div>
+          `;
+        })
+        .join("");
+
+      const selected = items.find((i) => i.key === state.selectedTraceKey);
+      renderSelectedTraceDetail(selected);
+    }
+
+    function renderSelectedTraceDetail(item) {
+      const box = $("trace-detail-box");
+      if (!item) {
+        box.innerHTML = `<div class="empty-state">Select a trace card on the left to inspect its plan, reasoning, and memory IDs.</div>`;
+        return;
+      }
+
+      const planHtml = (item.plan && item.plan.length)
+        ? item.plan.map((step, i) => `<span class="plan-step">${i + 1}. ${esc(step)}</span>`).join("")
+        : `<span class="muted">Plan steps recorded in Meko (${item.steps_count ?? 0} steps). Run a live ticket to view full step labels.</span>`;
+
+      box.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="panel-head" style="padding-bottom:12px;">
+            <div>
+              <h3 class="panel-title">${esc(item.ticket_id)} · ${esc(item.mode)}</h3>
+              <p class="panel-desc">Conversation: <span class="mono">${esc(item.conversation_id || "n/a")}</span></p>
+            </div>
+            <span class="badge ${item.actual_escalate ? "badge-baseline" : "badge-meko"}">
+              ${item.actual_escalate ? "Escalated (Tier-2)" : "Deflected (Tier-1)"}
+            </span>
+          </div>
+
+          <div class="meta-line">
+            <span>Agent: <span class="mono">${esc(item.handled_by)}</span></span>
+            <span>·</span>
+            <span>Match: <strong>${esc(item.match_quality || "n/a")}</strong></span>
+            <span>·</span>
+            <span>Tokens: <strong>${item.input_tokens ?? 0}</strong> in / <strong>${item.output_tokens ?? 0}</strong> out (${item.total_tokens ?? 0})</span>
+            <span>·</span>
+            <span>HITL: <strong>${esc(item.hitl_action || "none")}</strong></span>
+            ${item.kb_hits !== undefined ? `<span>·</span><span>KB hits: <strong>${item.kb_hits}</strong></span>` : ""}
+          </div>
+
+          <div>
+            <label>Reused Memory IDs</label>
+            <div class="chip-row">${renderMemoryPills(item.reused_memory_ids)}</div>
+          </div>
+
+          <div>
+            <label>Execution Plan</label>
+            <div class="plan-list">${planHtml}</div>
+          </div>
+
+          ${item.reasoning ? `
+            <div>
+              <label>Agent Reasoning</label>
+              <div class="answer-box">${formatInlineCode(item.reasoning)}</div>
+            </div>
+          ` : ""}
+
+          ${item.answer ? `
+            <div>
+              <label>Customer Response</label>
+              <div class="answer-box">${formatInlineCode(item.answer)}</div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    async function loadBenchmarkResults() {
+      state.benchmark = await apiJson("/api/benchmark/results");
+      renderBenchmarkCharts();
+      renderTraceInspector();
+    }
+
+    function renderGapCardHtml(gap, idx, { compact = false } = {}) {
+      const queries = (gap.sample_queries || []).slice(0, 3);
+      const queriesHtml = queries.length
+        ? `<div class="chip-row">${queries.map((q) => `<span class="plan-step">${esc(q)}</span>`).join("")}</div>`
+        : "";
+      const occBadge = gap.occurrences != null
+        ? `<span class="badge badge-baseline">${gap.occurrences} miss${gap.occurrences === 1 ? "" : "es"}</span>`
+        : "";
+
+      return `
+        <div class="card" style="${compact ? "flex:1 1 280px; min-width:260px;" : ""}">
+          <div class="row-between">
+            <div class="chip-row">
+              <span class="badge badge-accent">${esc(gap.action || "add_context")}</span>
+              ${occBadge}
+            </div>
+            <span class="badge badge-cyan">${esc(gap.status || "open")}</span>
+          </div>
+          <div><strong>${formatInlineCode(gap.title)}</strong></div>
+          ${gap.detail ? `<div class="muted">${formatInlineCode(gap.detail)}</div>` : ""}
+          ${queriesHtml}
+          <div class="row-between">
+            ${gap.id ? `<span class="mono muted">${esc(shortId(gap.id))}</span>` : `<span></span>`}
+            <button type="button" class="btn btn-meko btn-sm" data-fill-gap-idx="${idx}">+ Fill via Human Fix</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMekoGaps() {
+      const data = state.mekoGaps || { available: true, open_count: 0, gaps: [], summary: {} };
+      const gaps = data.gaps || [];
+      const count = data.open_count ?? gaps.length;
+      $("gaps-badge").textContent = String(count);
+      $("bench-gaps-count").textContent = `${count} open`;
+
+      const listEl = $("meko-gaps-list");
+      const metaEl = $("meko-gaps-meta");
+      const benchSub = $("bench-gaps-subtitle");
+      const benchGrid = $("bench-gaps-grid");
+
+      if (!data.available) {
+        const msg = data.error || "Self-learning is not enabled on this Meko deployment.";
+        metaEl.textContent = msg;
+        benchSub.textContent = msg;
+        const emptyHtml = `<div class="empty-state" style="width:100%;">${esc(msg)}</div>`;
+        listEl.innerHTML = emptyHtml;
+        benchGrid.innerHTML = emptyHtml;
+        return;
+      }
+
+      const windowText = data.window_days ? `Last ${data.window_days} days` : "Default 14-day window";
+      const summaryParts = [windowText];
+      const quality = data.summary && data.summary.quality;
+      if (quality && quality.pct != null) {
+        const highText = quality.high != null && quality.searches != null
+          ? ` (${quality.high}/${quality.searches} high)`
+          : "";
+        summaryParts.push(`Match quality: ${quality.pct}%${highText}`);
+      } else {
+        if (data.summary && data.summary.match_rate != null) {
+          summaryParts.push(`Match rate: ${data.summary.match_rate}`);
+        }
+        if (data.summary && data.summary.total_searches != null) {
+          summaryParts.push(`Searches: ${data.summary.total_searches}`);
+        }
+      }
+      const metaSummary = summaryParts.join(" · ");
+      metaEl.textContent = metaSummary;
+      benchSub.textContent = `${metaSummary} — surfaced directly from Meko selflearning_status.`;
+
+      if (!gaps.length) {
+        const cleanHtml = `<div class="empty-state" style="width:100%;">No open knowledge gaps reported by Meko self-learning. All recent queries matched verified context.</div>`;
+        listEl.innerHTML = cleanHtml;
+        benchGrid.innerHTML = cleanHtml;
+        return;
+      }
+
+      listEl.innerHTML = gaps.map((g, i) => renderGapCardHtml(g, i)).join("");
+      benchGrid.innerHTML = gaps.map((g, i) => renderGapCardHtml(g, i, { compact: true })).join("");
+    }
+
+    async function loadMekoGaps() {
+      try {
+        state.mekoGaps = await apiJson("/api/meko/gaps");
+      } catch (err) {
+        state.mekoGaps = { available: false, open_count: 0, gaps: [], summary: {}, error: err.message };
+      }
+      renderMekoGaps();
+    }
+
+    async function refreshAll() {
+      await Promise.all([checkHealth(), loadHitlItems(), loadMekoGaps(), loadBenchmarkResults()]);
+    }
+
+    // Event bindings
+    document.querySelectorAll(".nav-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    $("hitl-subtabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-subtab]");
+      if (btn) switchHitlTab(btn.dataset.subtab);
+    });
+
+    $("mode-meko-btn").addEventListener("click", () => setMode(true));
+    $("mode-baseline-btn").addEventListener("click", () => setMode(false));
+
+    $("wave-filter-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-wave]");
+      if (!btn) return;
+      state.waveFilter = btn.dataset.wave;
+      document.querySelectorAll("#wave-filter-chips .chip").forEach((c) => c.classList.toggle("active", c === btn));
+      renderPresetSelect();
+    });
+
+    $("preset-select").addEventListener("change", (e) => {
+      if (e.target.value) applyPreset(e.target.value);
+    });
+
+    $("custom-ticket-btn").addEventListener("click", () => {
+      $("ticket-id").value = `CUSTOM-${Math.floor(100 + Math.random() * 900)}`;
+      $("customer-id").value = "cust_custom";
+      $("ticket-lang").value = "en";
+      $("ticket-subject").value = "";
+      $("ticket-body").value = "";
+      $("preset-meta").textContent = "Custom ticket";
+      $("ticket-subject").focus();
+    });
+
+    $("ticket-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("solve-btn");
+      btn.disabled = true;
+      btn.textContent = "Running...";
+
+      const payload = {
+        ticket_id: $("ticket-id").value.trim(),
+        customer_id: $("customer-id").value.trim(),
+        language: $("ticket-lang").value.trim() || "en",
+        subject: $("ticket-subject").value.trim(),
+        body: $("ticket-body").value.trim(),
+        use_shared_memory: state.useSharedMemory,
+      };
+
+      try {
+        const res = await apiJson("/api/tickets/solve", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+
+        const key = `live:${Date.now()}:${res.ticket_id}`;
+        state.liveRuns.unshift({
+          key,
+          mode: payload.use_shared_memory ? "meko" : "baseline",
+          subject: payload.subject,
+          language: payload.language,
+          ...res,
+        });
+        state.selectedTraceKey = key;
+
+        renderRunnerResult(res, key, { scroll: true });
+        renderBenchmarkCharts();
+        renderTraceInspector();
+        await Promise.all([loadHitlItems(), loadMekoGaps()]);
+
+        if (res.candidate_learning_id) {
+          switchHitlTab("pending");
+        }
+
+        showToast(
+          res.escalated
+            ? `${res.ticket_id} escalated to Tier-2 (${res.metrics.total_tokens} tok)`
+            : `${res.ticket_id} resolved at Tier-1 (${res.metrics.total_tokens} tok)`
+        );
+      } catch (err) {
+        showToast(`Ticket failed: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Ticket";
+      }
+    });
+
+    $("hitl-pending-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-hitl-action]");
+      if (!btn) return;
+      const action = btn.dataset.hitlAction;
+      const id = btn.dataset.id;
+
+      if (action === "edit") {
+        state.editingLearningId = id;
+        renderHitlLists();
+        return;
+      }
+      if (action === "cancel-edit") {
+        state.editingLearningId = null;
+        renderHitlLists();
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        if (action === "approve" || action === "save-approve") {
+          const editedFix = action === "save-approve" ? $(`edit-fix-${id}`).value : null;
+          const updated = await apiJson(`/api/hitl/${encodeURIComponent(id)}/approve`, {
+            method: "POST",
+            body: JSON.stringify({
+              reviewer: "support_lead",
+              edited_fix: editedFix,
+              promote_to_shared: true,
+            }),
+          });
+          state.editingLearningId = null;
+          showToast(`Approved & promoted ${shortId(updated.meko_memory_id || id)}`);
+        } else if (action === "reject") {
+          await apiJson(`/api/hitl/${encodeURIComponent(id)}/reject`, { method: "POST" });
+          showToast(`Rejected ${id}`);
+        }
+        await Promise.all([loadHitlItems(), loadMekoGaps()]);
+      } catch (err) {
+        showToast(`HITL action failed: ${err.message}`, true);
+        btn.disabled = false;
+      }
+    });
+
+    $("human-fix-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("hf-submit-btn");
+      btn.disabled = true;
+      try {
+        const res = await apiJson("/api/hitl/manual", {
+          method: "POST",
+          body: JSON.stringify({
+            source_ticket_id: $("hf-ticket").value.trim(),
+            reviewer: $("hf-reviewer").value.trim(),
+            symptom: $("hf-symptom").value.trim(),
+            root_cause: $("hf-root-cause").value.trim(),
+            verified_fix: $("hf-fix").value.trim(),
+            promote_to_shared: $("hf-promote").checked,
+            commit_immediately: $("hf-commit-now").checked,
+          }),
+        });
+        $("hf-symptom").value = "";
+        $("hf-root-cause").value = "";
+        $("hf-fix").value = "";
+        await Promise.all([loadHitlItems(), loadMekoGaps()]);
+        switchHitlTab(res.status === "approved" ? "history" : "pending");
+        showToast(
+          res.status === "approved"
+            ? `Human fix committed (${shortId(res.meko_memory_id || res.id)})`
+            : `Human fix queued (${res.id})`
+        );
+      } catch (err) {
+        showToast(`Human fix failed: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("chart-slice-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-slice]");
+      if (!btn) return;
+      state.chartSlice = btn.dataset.slice;
+      document.querySelectorAll("#chart-slice-chips .chip").forEach((c) => c.classList.toggle("active", c === btn));
+      renderBenchmarkCharts();
+    });
+
+    $("trace-filter-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      state.traceFilter = btn.dataset.filter;
+      document.querySelectorAll("#trace-filter-chips .chip").forEach((c) => c.classList.toggle("active", c === btn));
+      renderTraceInspector();
+    });
+
+    document.body.addEventListener("click", (e) => {
+      const fillGapBtn = e.target.closest("[data-fill-gap-idx]");
+      if (fillGapBtn) {
+        const idx = Number(fillGapBtn.dataset.fillGapIdx);
+        const gap = (state.mekoGaps.gaps || [])[idx];
+        if (gap) {
+          switchView("workspace");
+          switchHitlTab("human-fix");
+          $("hf-ticket").value = gap.id ? `GAP-${gap.id.slice(0, 8).toUpperCase()}` : "MEKO-GAP-FIX";
+          $("hf-symptom").value = (gap.sample_queries && gap.sample_queries[0]) || gap.title || "";
+          $("hf-root-cause").value = gap.detail || "";
+          $("hf-fix").focus();
+        }
+        return;
+      }
+
+      const openTraceBtn = e.target.closest("[data-open-trace]");
+      if (openTraceBtn) {
+        state.selectedTraceKey = openTraceBtn.dataset.openTrace;
+        switchView("benchmark");
+        renderTraceInspector();
+        return;
+      }
+
+      const memBtn = e.target.closest("[data-mem-id]");
+      if (memBtn) {
+        e.stopPropagation();
+        const memId = memBtn.dataset.memId;
+        state.memoryFilter = state.memoryFilter === memId ? null : memId;
+        renderHitlLists();
+        renderTraceInspector();
+        if (e.target.closest("#runner-result") && state.liveRuns.length) {
+          renderRunnerResult(state.liveRuns[0], state.liveRuns[0].key);
+        }
+        return;
+      }
+
+      if (e.target.id === "clear-mem-filter") {
+        state.memoryFilter = null;
+        renderHitlLists();
+        renderTraceInspector();
+        return;
+      }
+
+      const traceCard = e.target.closest("[data-trace-key]");
+      if (traceCard) {
+        state.selectedTraceKey = traceCard.dataset.traceKey;
+        renderTraceInspector();
+      }
+    });
+
+    function openCleanModal() {
+      $("clean-confirm-modal").classList.add("open");
+      $("clean-cancel-btn").focus();
+    }
+
+    function closeCleanModal() {
+      $("clean-confirm-modal").classList.remove("open");
+    }
+
+    $("refresh-hitl-btn").addEventListener("click", () => Promise.all([loadHitlItems(), loadMekoGaps()]));
+    $("refresh-gaps-btn").addEventListener("click", loadMekoGaps);
+    $("refresh-bench-btn").addEventListener("click", loadBenchmarkResults);
+    $("refresh-all-btn").addEventListener("click", refreshAll);
+    $("clean-datapack-btn").addEventListener("click", openCleanModal);
+    $("clean-cancel-btn").addEventListener("click", closeCleanModal);
+    $("clean-confirm-modal").addEventListener("click", (e) => {
+      if (e.target === $("clean-confirm-modal")) closeCleanModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && $("clean-confirm-modal").classList.contains("open")) {
+        closeCleanModal();
+      }
+    });
+    $("clean-confirm-btn").addEventListener("click", async () => {
+      const triggerBtn = $("clean-datapack-btn");
+      const confirmBtn = $("clean-confirm-btn");
+      confirmBtn.disabled = true;
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "Cleaning...";
+      try {
+        const res = await apiJson("/api/datapack/clean", { method: "POST" });
+        closeCleanModal();
+        await Promise.all([loadHitlItems(), loadMekoGaps()]);
+        const warnCount = (res.errors || []).length;
+        const summary = `Cleaned ${res.memories_deleted} memories, ${res.promoted_memories_deleted} promoted, ${res.conversations_deleted} conversations (KB preserved)`;
+        showToast(warnCount ? `${summary} (${warnCount} promoted items require deletion in Meko Cloud UI)` : summary, warnCount > 0);
+      } catch (err) {
+        closeCleanModal();
+        showToast(`Clean failed: ${err.message}`, true);
+      } finally {
+        confirmBtn.disabled = false;
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = "Clean Datapack";
+      }
+    });
+
+    // Boot
+    (async () => {
+      setMode(true);
+      await Promise.all([loadPresets(), refreshAll()]);
+    })();
+  </script>
+</body>
+</html>

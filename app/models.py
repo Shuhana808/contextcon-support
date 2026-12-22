@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class TicketRequest(BaseModel):
@@ -82,3 +82,70 @@ class ApprovalRequest(BaseModel):
     edited_fix: str | None = None
     promote_to_shared: bool = True
     notes: str | None = None
+
+
+class HumanFixRequest(BaseModel):
+    """Payload for submitting a human-resolved escalation directly into HITL/Meko."""
+
+    source_ticket_id: str = "HUMAN-ESCALATION"
+    symptom: str
+    root_cause: str
+    verified_fix: str
+    reviewer: str = "support_lead"
+    promote_to_shared: bool = True
+    commit_immediately: bool = True
+    notes: str | None = None
+
+    @field_validator("source_ticket_id", "symptom", "root_cause", "verified_fix", "reviewer")
+    @classmethod
+    def _strip_non_empty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field must not be empty")
+        return cleaned
+
+
+class DatapackCleanRequest(BaseModel):
+    """Options for resetting accumulated memories and conversations in the active datapack."""
+
+    delete_memories: bool = True
+    delete_promoted_memories: bool = True
+    delete_conversations: bool = True
+    clear_hitl: bool = True
+
+
+class DatapackCleanResponse(BaseModel):
+    """Summary of items removed when cleaning the active Meko datapack."""
+
+    datapack_id: str | None = None
+    memories_deleted: int = 0
+    promoted_memories_deleted: int = 0
+    conversations_deleted: int = 0
+    hitl_cleared: int = 0
+    errors: list[str] = Field(default_factory=list)
+
+
+class MekoGapItem(BaseModel):
+    """Normalized open self-learning gap / to-do surfaced by Meko."""
+
+    id: str | None = None
+    action: str = "add_context"
+    title: str
+    detail: str = ""
+    status: str = "open"
+    occurrences: int | None = None
+    sample_queries: list[str] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class MekoGapsResponse(BaseModel):
+    """Response payload for `GET /api/meko/gaps` wrapping `selflearning_status`."""
+
+    available: bool = True
+    datapack_id: str | None = None
+    window_days: int | None = None
+    open_count: int = 0
+    gaps: list[MekoGapItem] = Field(default_factory=list)
+    summary: dict[str, Any] = Field(default_factory=dict)
+    raw: dict[str, Any] = Field(default_factory=dict)
+    error: str | None = None
